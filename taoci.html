@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>传世瓷韵 - 最终珍藏版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --primary-gold: #c5a065;
+            --bg-dark: #1a1a1a;
+            --panel-bg: rgba(30, 30, 30, 0.95);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Noto Serif SC', serif;
+            color: #e0e0e0;
+            user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-image: url('https://images.unsplash.com/photo-1616612056345-d85c57202315?q=80&w=2500&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-blend-mode: multiply;
+        }
+
+        .stage {
+            display: none;
+            /* 默认隐藏 */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        /* 初始显示首页 */
+        #intro {
+            display: flex;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            padding: 40px;
+            border-radius: 8px;
+            border: 1px solid rgba(197, 160, 101, 0.3);
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.9);
+            max-width: 500px;
+        }
+
+        h1 {
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 4rem;
+            color: var(--primary-gold);
+            margin: 0 0 20px 0;
+        }
+
+        h2 {
+            font-weight: 300;
+            color: #aaa;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #8b5e3c, #5c3a21);
+            color: #fff;
+            border: 1px solid #a07040;
+            padding: 15px 50px;
+            font-size: 20px;
+            font-family: 'Noto Serif SC', serif;
+            cursor: pointer;
+            margin-top: 30px;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(197, 160, 101, 0.3);
+        }
+
+        /* Canvas 容器 */
+        canvas {
+            cursor: crosshair;
+            touch-action: none;
+            /* 防止手机端滚动 */
+        }
+
+        /* 烧制界面 */
+        #fire-ui-container {
+            position: relative;
+            width: 120px;
+            height: 400px;
+            background: #222;
+            border-radius: 60px;
+            border: 4px solid #444;
+            overflow: hidden;
+            box-shadow: inset 0 0 30px #000;
+        }
+
+        #fire-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: linear-gradient(to top, #ff4500, #ffcc00);
+            transition: height 0.05s linear;
+        }
+
+        #safe-zone {
+            position: absolute;
+            bottom: 50%;
+            left: 0;
+            width: 100%;
+            height: 20%;
+            /* 20% height at 50% bottom */
+            background: rgba(0, 255, 0, 0.15);
+            border-top: 2px dashed #00ff00;
+            border-bottom: 2px dashed #00ff00;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #0f0;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        /* 调色板 */
+        .palette {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 50px;
+        }
+
+        .p-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #555;
+            transition: 0.2s;
+        }
+
+        .p-dot.active {
+            transform: scale(1.2);
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        /* 展厅 */
+        #final-box {
+            background: url('https://images.unsplash.com/photo-1544257754-08da68694066?q=80&w=2000&auto=format&fit=crop');
+            padding: 50px;
+            border: 15px solid #3e2723;
+            box-shadow: 0 20px 50px #000;
+            position: relative;
+        }
+
+        #final-img {
+            max-height: 450px;
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.6));
+        }
+
+        .stamp {
+            position: absolute;
+            bottom: 60px;
+            right: 60px;
+            font-family: 'Ma Shan Zheng';
+            color: #b71c1c;
+            font-size: 40px;
+            border: 3px solid #b71c1c;
+            padding: 5px 10px;
+            transform: rotate(-15deg);
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 0. 首页 -->
+    <div id="intro" class="stage">
+        <div class="panel">
+            <h1>传世 · 瓷韵</h1>
+            <h2>交互式陶瓷工艺体验</h2>
+            <button class="btn" onclick="startGame()">开启工坊</button>
+        </div>
+    </div>
+
+    <!-- 1. 拉坯 -->
+    <div id="step1" class="stage">
+        <h2 style="position:absolute; top:30px; color:var(--primary-gold);">第一步：拉坯成型</h2>
+        <p style="position:absolute; top:70px; font-size:14px; color:#888;">在泥胚上按住鼠标移动，塑造器型</p>
+        <canvas id="cvs_shape" width="400" height="600"></canvas>
+        <button class="btn" style="position:absolute; bottom:50px;" onclick="endShape()">完成塑形</button>
+    </div>
+
+    <!-- 2. 烧制 -->
+    <div id="step2" class="stage">
+        <div class="panel" style="margin-bottom:20px; padding:20px;">
+            <h2 style="margin:0; font-size:24px;">第二步：入窑烧制</h2>
+            <p style="margin:5px 0 0 0; font-size:14px;">长按鼠标升温，保持在绿色区间</p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 40px;">
+            <div id="fire-ui-container">
+                <div id="safe-zone">最佳温区</div>
+                <div id="fire-bar"></div>
+            </div>
+            <div style="text-align: left;">
+                <div style="color:#aaa; font-size:14px;">完成度</div>
+                <div
+                    style="width:200px; height:12px; background:#333; border-radius:6px; margin-top:5px; overflow:hidden;">
+                    <div id="fire-progress" style="width:0%; height:100%; background:#0f0;"></div>
+                </div>
+                <h1 id="fire-msg" style="font-size:30px; margin-top:20px; color:#555;">准备点火</h1>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 装饰 -->
+    <div id="step3" class="stage">
+        <h2 style="position:absolute; top:30px; color:var(--primary-gold);">第三步：釉上彩绘</h2>
+        <canvas id="cvs_paint" width="400" height="600"></canvas>
+
+        <div class="palette" style="position:absolute; bottom:120px;">
+            <div class="p-dot" style="background:#1a3c8a;" onclick="setBrush('#1a3c8a', this)"></div> <!-- 青花 -->
+            <div class="p-dot" style="background:#a62c2c;" onclick="setBrush('#a62c2c', this)"></div> <!-- 釉里红 -->
+            <div class="p-dot" style="background:#222;" onclick="setBrush('#222', this)"></div> <!-- 墨 -->
+            <div class="p-dot" style="background:#c5a065;" onclick="setBrush('#c5a065', this)"></div> <!-- 金 -->
+            <div class="p-dot" style="background:#78a287;" onclick="setBrush('wash', this)"></div> <!-- 影青(底色) -->
+        </div>
+
+        <button class="btn" style="position:absolute; bottom:30px;" onclick="endPaint()">作品入展</button>
+    </div>
+
+    <!-- 4. 展览 -->
+    <div id="step4" class="stage">
+        <div id="final-box">
+            <img id="final-img" src="">
+            <div class="stamp">珍品</div>
+        </div>
+        <button class="btn" style="margin-top:30px;" onclick="location.reload()">再做一件</button>
+    </div>
+
+    <script>
+        // --- 核心数据 ---
+        const LAYER_COUNT = 100;
+        let potRadii = new Array(LAYER_COUNT).fill(80); // 每一层的半径
+        let animationFrameId;
+
+        // --- 流程控制 ---
+        function showStage(id) {
+            document.querySelectorAll('.stage').forEach(el => el.style.display = 'none');
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function startGame() {
+            showStage('step1');
+            initShapeLoop();
+        }
+
+        // =========================================
+        // 1. 拉坯逻辑 (修复版)
+        // =========================================
+        let shapeCtx;
+
+        function initShapeLoop() {
+            const canvas = document.getElementById('cvs_shape');
+            shapeCtx = canvas.getContext('2d');
+
+            // 绑定鼠标/触摸事件
+            let isDown = false;
+            const handleStart = () => isDown = true;
+            const handleEnd = () => isDown = false;
+
+            // 坐标映射
+            const handleMove = (e) => {
+                if (!isDown) return;
+                const rect = canvas.getBoundingClientRect();
+                // 兼容触摸和鼠标
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+
+                const centerX = canvas.width / 2;
+                const startY = 100;
+                const hPerLayer = 4;
+
+                // 计算当前高度对应的层
+                let layerIdx = Math.floor((y - startY) / hPerLayer);
+
+                // 限制在有效层数内
+                if (layerIdx >= 0 && layerIdx < LAYER_COUNT) {
+                    // 计算目标半径 (鼠标离中心的距离)
+                    let targetR = Math.abs(x - centerX);
+                    // 限制最大最小半径，防止穿模
+                    targetR = Math.max(20, Math.min(targetR, 180));
+
+                    // 平滑变形算法 (影响上下5层)
+                    for (let i = -5; i <= 5; i++) {
+                        let idx = layerIdx + i;
+                        if (idx >= 0 && idx < LAYER_COUNT) {
+                            let strength = 1 - Math.abs(i) / 6; // 中心受力大
+                            // 渐进式改变半径
+                            potRadii[idx] = potRadii[idx] * (1 - 0.3 * strength) + targetR * (0.3 * strength);
+                        }
+                    }
+                }
+            };
+
+            canvas.addEventListener('mousedown', handleStart);
+            canvas.addEventListener('mousemove', handleMove);
+            canvas.addEventListener('mouseup', handleEnd);
+            canvas.addEventListener('touchstart', handleStart, { passive: false });
+            canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, { passive: false });
+            canvas.addEventListener('touchend', handleEnd);
+
+            // 启动渲染循环
+            loopShape();
+        }
+
+        let time = 0;
+        function loopShape() {
+            // 安全性检查：如果Context丢失，停止循环
+            if (!shapeCtx) return;
+
+            // 清空画布
+            shapeCtx.clearRect(0, 0, 400, 600);
+            time += 0.15;
+
+            const cx = 200;
+            const startY = 100;
+            const h = 4;
+
+            // 1. 绘制底座
+            shapeCtx.fillStyle = '#555';
+            shapeCtx.beginPath();
+            shapeCtx.ellipse(cx, startY + LAYER_COUNT * h + 10, 100, 30, 0, 0, Math.PI * 2);
+            shapeCtx.fill();
+
+            // 2. 绘制泥胚
+            for (let i = 0; i < LAYER_COUNT; i++) {
+                let w = potRadii[i];
+
+                // --- 关键修复：防止 w 变成非法数值导致崩溃 ---
+                if (isNaN(w) || w < 2) w = 2;
+
+                let y = startY + i * h;
+
+                // 简单的光影计算
+                // 左侧暗，右侧暗，中间亮，模拟旋转
+                try {
+                    let g = shapeCtx.createLinearGradient(cx - w, y, cx + w, y);
+                    let highlight = (Math.sin(time + i * 0.1) + 1) / 2; // 0-1 波动
+
+                    g.addColorStop(0, '#5d4037');
+                    g.addColorStop(0.3, '#8d6e63');
+                    g.addColorStop(0.4 + highlight * 0.2, '#d7ccc8'); // 高光移动
+                    g.addColorStop(0.8, '#8d6e63');
+                    g.addColorStop(1, '#5d4037');
+
+                    shapeCtx.fillStyle = g;
+                    shapeCtx.fillRect(cx - w, y, w * 2, h + 1); // +1防止缝隙
+                } catch (err) {
+                    // 如果渐变出错，回退到纯色，防止黑屏
+                    shapeCtx.fillStyle = '#8d6e63';
+                    shapeCtx.fillRect(cx - w, y, w * 2, h + 1);
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(loopShape);
+        }
+
+        function endShape() {
+            cancelAnimationFrame(animationFrameId);
+            showStage('step2');
+            initFireLoop();
+        }
+
+        // =========================================
+        // 2. 烧制逻辑 (物理模拟)
+        // =========================================
+        let fireTimer;
+        function initFireLoop() {
+            let temp = 0; // 0-100 (对应高度百分比)
+            let vel = 0;
+            let progress = 0;
+            let isPress = false;
+
+            // 全局按键监听
+            const press = () => isPress = true;
+            const release = () => isPress = false;
+            document.body.addEventListener('mousedown', press);
+            document.body.addEventListener('mouseup', release);
+            document.body.addEventListener('touchstart', press);
+            document.body.addEventListener('touchend', release);
+
+            const bar = document.getElementById('fire-bar');
+            const msg = document.getElementById('fire-msg');
+            const progBar = document.getElementById('fire-progress');
+
+            fireTimer = setInterval(() => {
+                // 物理计算
+                if (isPress) vel += 0.8;
+                else vel -= 0.5;
+
+                vel *= 0.92; // 阻力
+                temp += vel;
+
+                // 边界限制
+                if (temp < 0) { temp = 0; vel = 0; }
+                if (temp > 100) { temp = 100; vel *= -0.5; }
+
+                bar.style.height = temp + '%';
+
+                // 判定：安全区是 50% - 70% (bottom: 50%, height: 20%)
+                // 对应 temp 值为 50 到 70
+                if (temp >= 50 && temp <= 70) {
+                    progress += 0.6;
+                    msg.innerText = "火候正佳";
+                    msg.style.color = "#4caf50";
+                } else {
+                    if (progress > 0) progress -= 0.2;
+                    msg.innerText = temp < 50 ? "炉温过低" : "炉温过高";
+                    msg.style.color = temp < 50 ? "#c5a065" : "#f44336";
+                }
+
+                progBar.style.width = progress + '%';
+
+                if (progress >= 100) {
+                    clearInterval(fireTimer);
+                    // 移除监听
+                    document.body.removeEventListener('mousedown', press);
+                    document.body.removeEventListener('mouseup', release);
+                    document.body.removeEventListener('touchstart', press);
+                    document.body.removeEventListener('touchend', release);
+
+                    showStage('step3');
+                    initPaintLoop();
+                }
+            }, 30);
+        }
+
+        // =========================================
+        // 3. 装饰逻辑 (Canvas 裁切)
+        // =========================================
+        let paintCtx;
+        let paintColor = '#1a3c8a';
+        let isWashMode = false;
+
+        function initPaintLoop() {
+            const cvs = document.getElementById('cvs_paint');
+            paintCtx = cvs.getContext('2d');
+            const cx = 200;
+            const startY = 100;
+            const h = 4;
+
+            // 1. 生成裁切路径 (Clip Path)
+            paintCtx.beginPath();
+            // 左边
+            paintCtx.moveTo(cx - potRadii[0], startY);
+            for (let i = 0; i < LAYER_COUNT; i++) {
+                paintCtx.lineTo(cx - potRadii[i], startY + i * h);
+            }
+            // 底部连接
+            paintCtx.lineTo(cx, startY + LAYER_COUNT * h);
+            // 右边 (倒序)
+            for (let i = LAYER_COUNT - 1; i >= 0; i--) {
+                paintCtx.lineTo(cx + potRadii[i], startY + i * h);
+            }
+            paintCtx.closePath();
+
+            // 2. 填充素胚底色
+            paintCtx.fillStyle = '#eee';
+            paintCtx.fill();
+
+            // 绘制立体阴影
+            let g = paintCtx.createLinearGradient(0, 0, 400, 0);
+            g.addColorStop(0, 'rgba(0,0,0,0.3)');
+            g.addColorStop(0.2, 'rgba(255,255,255,0)');
+            g.addColorStop(0.5, 'rgba(255,255,255,0.4)');
+            g.addColorStop(0.8, 'rgba(255,255,255,0)');
+            g.addColorStop(1, 'rgba(0,0,0,0.3)');
+            paintCtx.fillStyle = g;
+            paintCtx.fill();
+
+            // 3. 应用裁切（之后只能画在瓶子内）
+            paintCtx.clip();
+
+            // 4. 绘画事件
+            let isPainting = false;
+            let lastX, lastY;
+
+            const getPos = (e) => {
+                const r = cvs.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - r.left, y: clientY - r.top };
+            };
+
+            const startDraw = (e) => {
+                isPainting = true;
+                const p = getPos(e);
+                lastX = p.x; lastY = p.y;
+            };
+
+            const drawMove = (e) => {
+                if (!isPainting) return;
+                e.preventDefault(); // 防止触摸滚动
+                const p = getPos(e);
+
+                paintCtx.beginPath();
+                paintCtx.moveTo(lastX, lastY);
+                paintCtx.lineTo(p.x, p.y);
+
+                if (isWashMode) {
+                    // 渲染模式：大笔刷，半透明
+                    paintCtx.strokeStyle = paintColor;
+                    paintCtx.lineWidth = 25;
+                    paintCtx.globalAlpha = 0.1;
+                    paintCtx.lineCap = 'round';
+                } else {
+                    // 勾勒模式：小笔刷，实色
+                    paintCtx.strokeStyle = paintColor;
+                    paintCtx.lineWidth = 3;
+                    paintCtx.globalAlpha = 1.0;
+                    paintCtx.lineCap = 'round';
+                }
+
+                paintCtx.stroke();
+                lastX = p.x; lastY = p.y;
+            };
+
+            cvs.addEventListener('mousedown', startDraw);
+            cvs.addEventListener('mousemove', drawMove);
+            cvs.addEventListener('mouseup', () => isPainting = false);
+            cvs.addEventListener('touchstart', startDraw, { passive: false });
+            cvs.addEventListener('touchmove', drawMove, { passive: false });
+            cvs.addEventListener('touchend', () => isPainting = false);
+        }
+
+        function setBrush(color, el) {
+            document.querySelectorAll('.p-dot').forEach(d => d.classList.remove('active'));
+            el.classList.add('active');
+
+            if (color === 'wash') {
+                paintColor = '#78a287';
+                isWashMode = true;
+            } else {
+                paintColor = color;
+                isWashMode = false;
+            }
+        }
+
+        function endPaint() {
+            const cvs = document.getElementById('cvs_paint');
+            document.getElementById('final-img').src = cvs.toDataURL();
+            showStage('step4');
+        }
+
+    </script>
+</body>
+
+</html>
